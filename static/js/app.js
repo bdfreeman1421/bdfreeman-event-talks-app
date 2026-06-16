@@ -139,18 +139,18 @@ async function fetchNotes(forceRefresh = false) {
 // Update Sidebar Numbers
 function updateSidebarStats() {
     // Total count
-    state.statTotal.textContent = state.notes.length;
+    elements.statTotal.textContent = state.notes.length;
     
     // Count features, issues
     const features = state.notes.filter(n => n.type.toLowerCase() === 'feature').length;
     const issues = state.notes.filter(n => n.type.toLowerCase() === 'issue').length;
     
-    state.statFeatures.textContent = features;
-    state.statIssues.textContent = issues;
+    elements.statFeatures.textContent = features;
+    elements.statIssues.textContent = issues;
     
     // Days logged (unique dates)
     const uniqueDates = new Set(state.notes.map(n => n.date));
-    state.statDays.textContent = uniqueDates.size;
+    elements.statDays.textContent = uniqueDates.size;
     
     // Update individual category filter pill counts
     elements.countAll.textContent = state.notes.length;
