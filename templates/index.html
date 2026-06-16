@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Hub</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header>
+            <div class="brand-section">
+                <h1>
+                    <svg class="brand-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg>
+                    <span>BigQuery Release Hub</span>
+                </h1>
+                <p>Stay updated on the latest Google Cloud BigQuery developments</p>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle-btn" class="btn-icon-only theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+                    <i data-lucide="sun" class="sun-icon"></i>
+                </button>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <span class="spinner" id="refresh-spinner" style="display: none;"></span>
+                    <i data-lucide="rotate-cw" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Layout -->
+        <main class="dashboard-layout">
+            <!-- Sidebar Panel -->
+            <aside class="filter-sidebar">
+                <div>
+                    <h2 class="sidebar-title" style="margin-bottom: 12px;">Search</h2>
+                    <div class="search-container">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" class="search-input" placeholder="Search updates...">
+                    </div>
+                </div>
+
+                <div>
+                    <h2 class="sidebar-title" style="margin-bottom: 12px;">Categories</h2>
+                    <nav class="category-filters" id="category-filters">
+                        <button class="filter-btn active" data-category="all">
+                            <span>All Updates</span>
+                            <span class="filter-count" id="count-all">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="feature">
+                            <span>Features</span>
+                            <span class="filter-count" id="count-feature">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="change">
+                            <span>Changes</span>
+                            <span class="filter-count" id="count-change">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="deprecation">
+                            <span>Deprecations</span>
+                            <span class="filter-count" id="count-deprecation">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="issue">
+                            <span>Issues</span>
+                            <span class="filter-count" id="count-issue">0</span>
+                        </button>
+                        <button class="filter-btn" data-category="general">
+                            <span>General</span>
+                            <span class="filter-count" id="count-general">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Stats Dashboard Box -->
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <div class="stat-val" id="stat-total">0</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" id="stat-features">0</div>
+                        <div class="stat-label">Features</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" id="stat-issues">0</div>
+                        <div class="stat-label">Issues</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val" id="stat-days">0</div>
+                        <div class="stat-label">Days Logged</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Feed Column -->
+            <section class="feed-container">
+                <div class="feed-header">
+                    <div class="feed-meta-text" id="feed-meta-text">
+                        Showing all updates
+                    </div>
+                    <div class="feed-sorting">
+                        <span>Sort:</span>
+                        <select id="sort-select" class="sort-select">
+                            <option value="newest" selected>Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Timeline Cards Feed -->
+                <div id="notes-feed">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+
+                <!-- Loading State -->
+                <div id="loading-state" class="state-container" style="display: none;">
+                    <div class="spinner" style="width: 40px; height: 40px; border-width: 3px; border-top-color: var(--primary);"></div>
+                    <h3 class="state-title">Loading Release Notes</h3>
+                    <p class="state-desc">Fetching latest BigQuery release details from Google Cloud RSS feed...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="state-container" style="display: none;">
+                    <i data-lucide="alert-triangle" class="state-icon" style="color: var(--badge-issue-text)"></i>
+                    <h3 class="state-title">Failed to Load Feed</h3>
+                    <p class="state-desc" id="error-message">Could not fetch release notes at this time.</p>
+                    <button id="retry-btn" class="btn btn-secondary">
+                        <i data-lucide="refresh-cw"></i> Retry Fetch
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="state-container" style="display: none;">
+                    <i data-lucide="folder-open" class="state-icon"></i>
+                    <h3 class="state-title">No Updates Found</h3>
+                    <p class="state-desc">Try modifying your search keywords or category filters.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Customization Modal -->
+    <div id="tweet-modal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color: var(--twitter)"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    <span>Draft Tweet</span>
+                </h3>
+                <button id="modal-close-btn" class="btn-icon-only" style="border: none; background: none; padding: 4px;" aria-label="Close Modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="preview-box">
+                    <div class="preview-label" id="modal-update-label">Update Preview</div>
+                    <div id="modal-update-preview">Update content details go here...</div>
+                </div>
+                
+                <div class="tweet-compose-container">
+                    <label for="tweet-textarea" class="preview-label">Draft Message</label>
+                    <textarea id="tweet-textarea" class="tweet-textarea" placeholder="What's happening?"></textarea>
+                </div>
+                
+                <div class="tweet-footer">
+                    <div id="char-counter" class="char-counter">280 characters remaining</div>
+                    <div class="modal-actions">
+                        <button id="modal-copy-btn" class="btn btn-secondary">
+                            <i data-lucide="copy"></i> Copy Text
+                        </button>
+                        <button id="modal-tweet-btn" class="btn btn-primary btn-tweet-now">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                            <span>Post on X</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
